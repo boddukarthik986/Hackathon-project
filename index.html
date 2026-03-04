@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Interview Agent</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --surface: #1e1e2e;
+            --background: #11111b;
+            --text: #cdd6f4;
+            --success: #a6e3a1;
+            --error: #f38ba8;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--background);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background-color: var(--surface);
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            width: 100%;
+            max-width: 600px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        h1 {
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            color: #a6adc8;
+            font-size: 0.9rem;
+            margin-bottom: 2rem;
+        }
+
+        .input-group {
+            margin-bottom: 1.5rem;
+            text-align: left;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            color: #bac2de;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 0.8rem;
+            border-radius: 6px;
+            border: 1px solid #313244;
+            background-color: #181825;
+            color: var(--text);
+            font-size: 1rem;
+            box-sizing: border-box;
+            /* Fix padding issue */
+        }
+
+        input[type="text"]:focus {
+            outline: 2px solid var(--primary);
+            border-color: transparent;
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 6px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+            width: 100%;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        button.secondary {
+            background-color: #313244;
+            margin-top: 10px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* Interview Interface */
+        #question-display {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 2rem;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .recording-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            background-color: var(--error);
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+
+            50% {
+                transform: scale(1.2);
+                opacity: 0.7;
+            }
+
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        #transcript-box {
+            width: 100%;
+            min-height: 100px;
+            padding: 1rem;
+            background-color: #181825;
+            border: 1px solid #313244;
+            border-radius: 6px;
+            color: #a6adc8;
+            text-align: left;
+            margin-bottom: 1.5rem;
+            font-family: monospace;
+            white-space: pre-wrap;
+            box-sizing: border-box;
+        }
+
+        /* Scorecard */
+        .scorecard-summary {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .metric-card {
+            background-color: #313244;
+            padding: 1rem;
+            border-radius: 8px;
+        }
+
+        .metric-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .verdict-badge {
+            display: inline-block;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: bold;
+            margin-top: 1rem;
+        }
+
+        .verdict-hire {
+            background-color: rgba(166, 227, 161, 0.2);
+            color: var(--success);
+        }
+
+        .verdict-reject {
+            background-color: rgba(243, 139, 168, 0.2);
+            color: var(--error);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+            margin-top: 1rem;
+        }
+
+        th,
+        td {
+            text-align: left;
+            padding: 0.8rem;
+            border-bottom: 1px solid #313244;
+        }
+
+        th {
+            color: #a6adc8;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Intro Step -->
+    <div id="intro-step" class="container">
+        <h1>AI Interviewer</h1>
+        <p class="subtitle">Mock Technical Interview & Auto-Evaluation</p>
+
+        <div class="input-group">
+            <label for="candidate-name">Full Name</label>
+            <input type="text" id="candidate-name" placeholder="John Doe">
+        </div>
+
+        <div class="input-group">
+            <label for="candidate-role">Role Applying For</label>
+            <input type="text" id="candidate-role" placeholder="Senior Backend Engineer">
+        </div>
+
+        <button onclick="startInterview()">Start Interview</button>
+    </div>
+
+    <!-- Interview Step -->
+    <div id="interview-step" class="container hidden">
+        <div class="subtitle">Question <span id="q-number">1</span>/5</div>
+        <div id="question-display">Loading question...</div>
+
+        <div id="listening-status" class="hidden"
+            style="color: var(--error); margin-bottom: 0.5rem; font-size: 0.9rem;">
+            <span class="recording-indicator"></span> Listening...
+        </div>
+
+        <textarea id="transcript-box"
+            placeholder="Your answer will appear here... (or type manually if mic fails)"></textarea>
+
+        <button id="next-btn" onclick="submitAnswer()">Submit Answer</button>
+        <button id="mic-btn" class="secondary" onclick="toggleMic()">Restart Mic</button>
+    </div>
+
+    <!-- Loading Step -->
+    <div id="loading-step" class="container hidden">
+        <h1>Analyzing...</h1>
+        <p class="subtitle">Our AI is evaluating your responses against the rubric.</p>
+        <div class="recording-indicator"
+            style="background-color: var(--primary); width: 20px; height: 20px; margin: 2rem auto;"></div>
+    </div>
+
+    <!-- Result Step -->
+    <div id="result-step" class="container hidden" style="max-width: 800px;">
+        <h1>Interview Scorecard</h1>
+        <div id="final-verdict"></div>
+
+        <div class="scorecard-summary">
+            <div class="metric-card">
+                <div>Overall Score</div>
+                <div class="metric-value" id="score-overall">-</div>
+            </div>
+            <div class="metric-card">
+                <div>Clarity Avg</div>
+                <div class="metric-value" id="score-clarity">-</div>
+            </div>
+            <div class="metric-card">
+                <div>Accuracy Avg</div>
+                <div class="metric-value" id="score-accuracy">-</div>
+            </div>
+            <div class="metric-card">
+                <div>Confidence Avg</div>
+                <div class="metric-value" id="score-confidence">-</div>
+            </div>
+        </div>
+
+        <h3>Question Breakdown</h3>
+        <div style="overflow-x: auto;">
+            <table id="breakdown-table">
+                <thead>
+                    <tr>
+                        <th>Q</th>
+                        <th>Clarity</th>
+                        <th>Accuracy</th>
+                        <th>Completeness</th>
+                        <th>Confidence</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Rows injected here -->
+                </tbody>
+            </table>
+        </div>
+
+        <div style="margin-top: 2rem; text-align: left;">
+            <h3>Strengths</h3>
+            <ul id="list-strengths"></ul>
+
+            <h3>Areas for Improvement</h3>
+            <ul id="list-improvements"></ul>
+        </div>
+
+        <button onclick="location.reload()" style="margin-top: 2rem;">Start New Interview</button>
+    </div>
+
+    <script>
+        let sessionId = null;
+        let candidateName = "";
+        let candidateRole = "";
+        let recognition = null;
+        let isRecording = false;
+
+        // Initialize Speech Recognition
+        if ('webkitSpeechRecognition' in window) {
+            recognition = new webkitSpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.lang = 'en-US';
+
+            recognition.onresult = function (event) {
+                let finalTranscript = '';
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    if (event.results[i].isFinal) {
+                        finalTranscript += event.results[i][0].transcript;
+                    } else {
+                        // Interim results (optional to show)
+                    }
+                }
+                const box = document.getElementById('transcript-box');
+                // Append or replace? For continuous, we append if we paused, but here just keeps adding
+                // Actually webkitSpeechRecognition appends to 'finalTranscript' only the new part in this loop logic
+                // But we want to keep previous text.
+
+                // Better approach:
+                // Get the latest result
+                const transcript = Array.from(event.results)
+                    .map(result => result[0].transcript)
+                    .join('');
+
+                box.value = transcript;
+            };
+
+            recognition.onerror = function (event) {
+                console.error("Speech error", event.error);
+                document.getElementById('listening-status').innerHTML = "Mic Error: " + event.error;
+            };
+
+            recognition.onend = function () {
+                if (isRecording) {
+                    recognition.start(); // Auto-restart if it stops unexpectedly while we think it's recording
+                }
+            };
+        } else {
+            alert("Web Speech API not supported in this browser. Use Chrome/Edge or type answers manually.");
+        }
+
+        function speakText(text) {
+            // Cancel any ongoing speech
+            window.speechSynthesis.cancel();
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 1.0;
+            utterance.pitch = 1.0;
+
+            // Optional: select a specific voice
+            const voices = window.speechSynthesis.getVoices();
+            const preferredVoice = voices.find(voice => voice.name.includes("Google US English") || voice.name.includes("Samantha"));
+            if (preferredVoice) utterance.voice = preferredVoice;
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+        async function startInterview() {
+            candidateName = document.getElementById('candidate-name').value || "Candidate";
+            candidateRole = document.getElementById('candidate-role').value || "Applicant";
+
+            const res = await fetch('/start', { method: 'POST' });
+
+            if (!res.ok) {
+                const err = await res.json();
+                alert("Error: " + (err.detail || "Failed to start interview."));
+                return;
+            }
+
+            const data = await res.json();
+
+            sessionId = data.session_id;
+
+            document.getElementById('intro-step').classList.add('hidden');
+            document.getElementById('interview-step').classList.remove('hidden');
+
+            loadQuestion(data.question, data.current_index + 1);
+        }
+
+        function loadQuestion(text, number) {
+            document.getElementById('q-number').innerText = number;
+            document.getElementById('question-display').innerText = text;
+            document.getElementById('transcript-box').value = ""; // Clear previous answer
+
+            speakText(text);
+
+            // Start listening after a small delay to avoid picking up the TTS
+            // (Simulated simple way: just start listening, use headphones to avoid feedback loop)
+            setTimeout(() => {
+                startMic();
+            }, 1000);
+        }
+
+        function startMic() {
+            if (recognition && !isRecording) {
+                try {
+                    recognition.start();
+                    isRecording = true;
+                    document.getElementById('listening-status').classList.remove('hidden');
+                } catch (e) {
+                    console.error("Mic start failed", e);
+                }
+            }
+        }
+
+        function stopMic() {
+            if (recognition && isRecording) {
+                isRecording = false;
+                recognition.stop();
+                document.getElementById('listening-status').classList.add('hidden');
+            }
+        }
+
+        function toggleMic() {
+            if (isRecording) stopMic();
+            else startMic();
+        }
+
+        async function submitAnswer() {
+            stopMic();
+            const answer = document.getElementById('transcript-box').value;
+
+            if (!answer.trim()) {
+                alert("Please provide an answer (speak or type).");
+                return;
+            }
+
+            const res = await fetch('/answer', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ session_id: sessionId, answer: answer })
+            });
+
+            if (!res.ok) {
+                const err = await res.json();
+                alert("Error: " + (err.detail || "Failed to submit answer."));
+                return;
+            }
+
+            const data = await res.json();
+
+            if (data.status === 'next') {
+                loadQuestion(data.question, data.current_index + 1);
+            } else {
+                finishInterview();
+            }
+        }
+
+        async function finishInterview() {
+            document.getElementById('interview-step').classList.add('hidden');
+            document.getElementById('loading-step').classList.remove('hidden');
+
+            const res = await fetch('/score', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    session_id: sessionId,
+                    candidate_name: candidateName,
+                    role: candidateRole
+                })
+            });
+
+            if (!res.ok) {
+                const err = await res.json();
+                alert("Error: " + (err.detail || "Failed to generate scorecard."));
+                document.getElementById('loading-step').classList.add('hidden');
+                return;
+            }
+
+            const data = await res.json();
+            renderScorecard(data);
+        }
+
+        function renderScorecard(data) {
+            document.getElementById('loading-step').classList.add('hidden');
+            document.getElementById('result-step').classList.remove('hidden');
+
+            document.getElementById('score-overall').innerText = data.overall;
+
+            // Safe access in case averages are missing? Backend guarantees them though.
+            if (data.averages) {
+                document.getElementById('score-clarity').innerHTML = data.averages.clarity || '-';
+                document.getElementById('score-accuracy').innerHTML = data.averages.accuracy || '-';
+                document.getElementById('score-confidence').innerHTML = data.averages.confidence || '-';
+            }
+
+            const verdictEl = document.getElementById('final-verdict');
+            // Verdict is PASS or FAIL
+            const isPass = data.verdict === 'PASS' || data.verdict.includes('Hire');
+            verdictEl.innerHTML = `<span class="verdict-badge ${isPass ? 'verdict-hire' : 'verdict-reject'}">${data.verdict}</span>`;
+
+            const tbody = document.querySelector('#breakdown-table tbody');
+            tbody.innerHTML = '';
+
+            if (data.scores) {
+                Object.keys(data.scores).forEach(key => {
+                    const s = data.scores[key];
+                    const row = `<tr>
+                        <td>${key}</td>
+                        <td>${s.clarity || '-'}</td>
+                        <td>${s.accuracy || '-'}</td>
+                        <td>${s.completeness || '-'}</td>
+                        <td>${s.confidence || '-'}</td>
+                    </tr>`;
+                    tbody.innerHTML += row;
+                });
+            }
+
+            const strengthsList = document.getElementById('list-strengths');
+            strengthsList.innerHTML = (data.strengths || []).map(s => `<li>${s}</li>`).join('');
+
+            const improvementsList = document.getElementById('list-improvements');
+            improvementsList.innerHTML = (data.improvements || []).map(s => `<li>${s}</li>`).join('');
+        }
+    </script>
+</body>
+
+</html>
